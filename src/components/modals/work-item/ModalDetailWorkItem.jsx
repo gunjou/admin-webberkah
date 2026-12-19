@@ -842,58 +842,65 @@ const ModalDetailWorkItem = ({ idWorkItem, onClose }) => {
                 </section>
 
                 {/* Completion / BA */}
-                {detail.completion && (
+                {detail.completions?.length > 0 && (
                   <section>
                     <SectionTitle icon={MdWork} title="Completion / BA" />
 
-                    <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
-                      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                        <InfoItem
-                          label="Nomor BA"
-                          value={detail.completion.ba_number}
-                        />
+                    <div className="space-y-3">
+                      {detail.completions.map((completion) => (
+                        <div
+                          key={completion.id_completion}
+                          className="rounded-xl border border-gray-200 p-4 dark:border-gray-700"
+                        >
+                          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                            <InfoItem
+                              label="Nomor BA"
+                              value={completion.ba_number}
+                            />
 
-                        <InfoItem
-                          label="Tanggal BA"
-                          value={formatDate(detail.completion.ba_date)}
-                        />
+                            <InfoItem
+                              label="Tanggal BA"
+                              value={formatDate(completion.ba_date)}
+                            />
 
-                        <InfoItem
-                          label="Tanggal Selesai"
-                          value={formatDate(detail.completion.completion_date)}
-                        />
+                            <InfoItem
+                              label="Tanggal Selesai"
+                              value={formatDate(completion.completion_date)}
+                            />
 
-                        <InfoItem
-                          label="Catatan"
-                          value={detail.completion.notes}
-                        />
+                            <InfoItem
+                              label="Catatan"
+                              value={completion.notes}
+                            />
 
-                        <div>
-                          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                            Dokumen BA
-                          </p>
+                            <div>
+                              <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                                Dokumen BA
+                              </p>
 
-                          <div className="mt-1 flex flex-wrap gap-2">
-                            {detail.completion.attachments?.length > 0 ? (
-                              detail.completion.attachments.map((attachment) => (
-                                <DocumentButton
-                                  key={attachment.id_attachment}
-                                  url={attachment.file_url}
-                                  label={attachment.file_name}
-                                  onClick={() =>
-                                    handleDocumentPreview(
-                                      attachment.file_url,
-                                      attachment.file_name,
-                                    )
-                                  }
-                                />
-                              ))
-                            ) : (
-                              <DocumentButton />
-                            )}
+                              <div className="mt-1 flex flex-wrap gap-2">
+                                {completion.attachments?.length > 0 ? (
+                                  completion.attachments.map((attachment) => (
+                                    <DocumentButton
+                                      key={attachment.id_attachment}
+                                      url={attachment.file_url}
+                                      label={attachment.file_name}
+                                      onClick={() =>
+                                        handleDocumentPreview(
+                                          attachment.file_url,
+                                          attachment.file_name,
+                                        )
+                                      }
+                                    />
+                                  ))
+                                ) : (
+                                  <DocumentButton />
+                                )}
+                              </div>
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      ))}
                     </div>
                   </section>
                 )}
