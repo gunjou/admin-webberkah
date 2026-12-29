@@ -751,21 +751,27 @@ const ModalDetailWorkItem = ({ idWorkItem, onClose }) => {
                               <InfoItem label="Catatan" value={invoice.notes} />
                             </div>
 
-                            {invoice.document_url && (
+                            {invoice.attachments?.length > 0 && (
                               <div className="mt-4">
                                 <p className="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">
                                   Dokumen Invoice
                                 </p>
 
-                                <DocumentButton
-                                  url={invoice.document_url}
-                                  onClick={() =>
-                                    handleDocumentPreview(
-                                      invoice.document_url,
-                                      `Invoice ${invoice.invoice_number}`,
-                                    )
-                                  }
-                                />
+                                <div className="flex flex-wrap gap-2">
+                                  {invoice.attachments.map((attachment) => (
+                                    <DocumentButton
+                                      key={attachment.id_attachment}
+                                      url={attachment.file_url}
+                                      label={attachment.file_name}
+                                      onClick={() =>
+                                        handleDocumentPreview(
+                                          attachment.file_url,
+                                          attachment.file_name,
+                                        )
+                                      }
+                                    />
+                                  ))}
+                                </div>
                               </div>
                             )}
                           </div>
@@ -811,23 +817,27 @@ const ModalDetailWorkItem = ({ idWorkItem, onClose }) => {
                               <InfoItem label="Catatan" value={payment.notes} />
                             </div>
 
-                            {payment.document_url && (
+                            {payment.attachments?.length > 0 && (
                               <div className="mt-4">
                                 <p className="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">
                                   Bukti Pembayaran
                                 </p>
 
-                                <DocumentButton
-                                  url={payment.document_url}
-                                  onClick={() =>
-                                    handleDocumentPreview(
-                                      payment.document_url,
-                                      `Bukti Pembayaran ${formatDate(
-                                        payment.payment_date,
-                                      )}`,
-                                    )
-                                  }
-                                />
+                                <div className="flex flex-wrap gap-2">
+                                  {payment.attachments.map((attachment) => (
+                                    <DocumentButton
+                                      key={attachment.id_attachment}
+                                      url={attachment.file_url}
+                                      label={attachment.file_name}
+                                      onClick={() =>
+                                        handleDocumentPreview(
+                                          attachment.file_url,
+                                          attachment.file_name,
+                                        )
+                                      }
+                                    />
+                                  ))}
+                                </div>
                               </div>
                             )}
                           </div>

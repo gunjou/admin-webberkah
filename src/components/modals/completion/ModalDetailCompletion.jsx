@@ -6,10 +6,10 @@ import {
   MdBusiness,
   MdPerson,
   MdInfo,
-  MdVisibility,
 } from "react-icons/md";
 import Api from "../../../utils/Api";
 import SwalHelper from "../../../utils/Swal";
+import AttachmentManager from "../AttachmentManager";
 import DocumentPreviewModal from "../DocumentPreviewModal";
 
 const WORK_TYPE_LABELS = {
@@ -106,7 +106,7 @@ const SectionTitle = ({ icon: Icon, title }) => (
   </div>
 );
 
-const ModalDetailCompletion = ({ show, onClose, completionId }) => {
+const ModalDetailCompletion = ({ show, onClose, completionId, onSuccess }) => {
   const [completion, setCompletion] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -282,51 +282,17 @@ const ModalDetailCompletion = ({ show, onClose, completionId }) => {
                         Dokumen BA
                       </p>
 
-                      {completion.attachments?.length > 0 ? (
-                        <div className="space-y-2">
-                          {completion.attachments.map((attachment) => (
-                            <div
-                              key={attachment.id_attachment}
-                              className="flex flex-col gap-4 rounded-xl border border-gray-200 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-700"
-                            >
-                              <div className="flex min-w-0 items-center gap-3">
-                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-custom-merah-terang/10 text-custom-merah-terang dark:bg-custom-merah-terang/10 dark:text-custom-cerah">
-                                  <MdDescription size={22} />
-                                </div>
-
-                                <p className="truncate text-sm font-semibold text-gray-800 dark:text-gray-100">
-                                  {attachment.file_name}
-                                </p>
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={() => handleDocumentPreview(attachment)}
-                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-custom-merah-terang/10 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-custom-merah-terang transition hover:bg-custom-merah-terang/15 dark:bg-custom-merah-terang/10 dark:text-custom-cerah dark:hover:bg-custom-merah-terang/20"
-                              >
-                                <MdVisibility size={16} />
-                                Preview Dokumen
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-4 dark:bg-gray-800">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-200 text-gray-400 dark:bg-gray-700 dark:text-gray-500">
-                            <MdDescription size={20} />
-                          </div>
-
-                          <div>
-                            <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                              Dokumen belum tersedia
-                            </p>
-
-                            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                              Belum ada dokumen BA yang diupload.
-                            </p>
-                          </div>
-                        </div>
-                      )}
+                      <AttachmentManager
+                        url={`/work-item/completion/${completionId}`}
+                        attachments={completion.attachments}
+                        closed={completion.current_stage === "CLOSED"}
+                        accept=".pdf,.jpg,.jpeg,.png,.webp"
+                        onChange={(attachments) => {
+                          setCompletion((prev) => ({ ...prev, attachments }));
+                          onSuccess?.();
+                        }}
+                        onPreview={handleDocumentPreview}
+                      />
                     </div>
 
                     {/* Catatan */}

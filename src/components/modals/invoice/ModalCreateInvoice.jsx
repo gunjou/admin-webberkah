@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { MdAttachFile, MdClose, MdDescription, MdSave } from "react-icons/md";
+import { MdClose, MdSave } from "react-icons/md";
 import Api from "../../../utils/Api";
 import SwalHelper from "../../../utils/Swal";
+import DocumentPicker from "../DocumentPicker";
 import { formatRupiahNumber, parseRupiahNumber } from "../../../utils/Helpers";
 
 const INITIAL_FORM = {
@@ -12,7 +13,7 @@ const INITIAL_FORM = {
   vat_rate: "",
   due_date: "",
   notes: "",
-  document: null,
+  documents: [],
 };
 
 const ModalCreateInvoice = ({ show, onClose, onSuccess }) => {
@@ -145,19 +146,6 @@ const ModalCreateInvoice = ({ show, onClose, onSuccess }) => {
     }
   };
 
-  const handleDocumentChange = (event) => {
-    const file = event.target.files?.[0] || null;
-
-    handleChange("document", file);
-
-    // Supaya file yang sama bisa dipilih kembali setelah dihapus
-    event.target.value = "";
-  };
-
-  const handleRemoveDocument = () => {
-    handleChange("document", null);
-  };
-
   const validateForm = () => {
     const newErrors = {};
 
@@ -239,9 +227,7 @@ const ModalCreateInvoice = ({ show, onClose, onSuccess }) => {
 
       formData.append("notes", form.notes.trim());
 
-      if (form.document) {
-        formData.append("document", form.document);
-      }
+      form.documents.forEach((file) => formData.append("document", file));
 
       const response = await Api.post("/work-item/invoice", formData, {
         transformRequest: [
@@ -556,57 +542,14 @@ const ModalCreateInvoice = ({ show, onClose, onSuccess }) => {
                   Dokumen Invoice
                 </label>
 
-                <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-3 dark:border-white/10 dark:bg-white/5">
-                  {!form.document ? (
-                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 transition hover:border-custom-merah-terang hover:bg-gray-50 dark:border-white/10 dark:bg-white/5 dark:hover:border-custom-merah-terang">
-                      <MdAttachFile size={16} className="text-gray-400" />
-
-                      <span className="text-[9px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-300">
-                        Pilih Dokumen
-                      </span>
-
-                      <input
-                        type="file"
-                        accept=".pdf,.doc,.docx,.xls,.xlsx"
-                        onChange={handleDocumentChange}
-                        disabled={loading}
-                        className="hidden"
-                      />
-                    </label>
-                  ) : (
-                    <div className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2.5 dark:bg-white/5">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-custom-merah-terang dark:bg-red-500/10">
-                          <MdDescription size={18} />
-                        </div>
-
-                        <div className="min-w-0">
-                          <p className="truncate text-[10px] font-black text-custom-gelap dark:text-white">
-                            {form.document.name}
-                          </p>
-
-                          <p className="mt-0.5 text-[9px] font-bold text-gray-400">
-                            {(form.document.size / 1024 / 1024).toFixed(2)} MB
-                          </p>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={handleRemoveDocument}
-                        disabled={loading}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-red-500/10 dark:hover:text-red-400"
-                        title="Hapus dokumen"
-                      >
-                        <MdClose size={16} />
-                      </button>
-                    </div>
-                  )}
-
-                  <p className="mt-2 text-[8px] font-bold text-gray-400">
-                    Format yang didukung: PDF, DOC, DOCX, XLS, XLSX.
-                  </p>
-                </div>
+                <DocumentPicker
+                  files={form.documents}
+                  accept=".pdf,.doc,.docx,.xls,.xlsx"
+                  disabled={loading}
+                  onChange={(documents) =>
+                    handleChange("documents", documents)
+                  }
+                />
               </div>
 
               {/* Notes */}

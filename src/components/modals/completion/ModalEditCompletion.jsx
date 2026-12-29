@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { MdAttachFile, MdClose, MdDescription, MdSave } from "react-icons/md";
+import { MdClose, MdSave } from "react-icons/md";
 import Api from "../../../utils/Api";
 import SwalHelper from "../../../utils/Swal";
+import AttachmentManager from "../AttachmentManager";
 import DocumentPreviewModal from "../DocumentPreviewModal";
 
 const INITIAL_FORM = {
@@ -10,7 +11,7 @@ const INITIAL_FORM = {
   work_name: "",
   ba_number: "",
   ba_date: "",
-  documents: [],
+  current_stage: "",
   attachments: [],
   notes: "",
 };
@@ -54,7 +55,7 @@ const ModalEditCompletion = ({ show, onClose, completionId, onSuccess }) => {
         work_name: completion.work_name || "",
         ba_number: completion.ba_number || "",
         ba_date: completion.ba_date || "",
-        documents: [],
+        current_stage: completion.current_stage || "",
         attachments: completion.attachments || [],
         notes: completion.notes || "",
       });
@@ -99,63 +100,6 @@ const ModalEditCompletion = ({ show, onClose, completionId, onSuccess }) => {
     }
   };
 
-  const handleDocumentChange = (event) => {
-    const files = Array.from(event.target.files || []);
-
-    setForm((prev) => ({
-      ...prev,
-      documents: [...prev.documents, ...files],
-    }));
-
-    if (error) {
-      setError("");
-    }
-
-    // Memungkinkan memilih file yang sama lagi
-    event.target.value = "";
-  };
-
-  const handleRemoveDocument = (index) => {
-    setForm((prev) => ({
-      ...prev,
-      documents: prev.documents.filter((_, fileIndex) => fileIndex !== index),
-    }));
-  };
-
-  const handleDeleteAttachment = async (attachment) => {
-    const confirmed = await SwalHelper.confirm({
-      title: "Hapus Lampiran?",
-      message: `Lampiran "${attachment.file_name}" akan dihapus.`,
-      confirmText: "Ya, Hapus",
-      cancelText: "Batal",
-    });
-
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-      await Api.delete(
-        `/work-item/completion/${completionId}/attachments/${attachment.id_attachment}`,
-      );
-
-      setForm((prev) => ({
-        ...prev,
-        attachments: prev.attachments.filter(
-          (item) => item.id_attachment !== attachment.id_attachment,
-        ),
-      }));
-
-      if (onSuccess) {
-        await onSuccess();
-      }
-    } catch (err) {
-      console.error("Gagal menghapus lampiran BA:", err);
-
-      setError(err.response?.data?.message || "Gagal menghapus lampiran BA.");
-    }
-  };
-
   const validateForm = () => {
     if (!form.id_work_item) {
       return "Work Item tidak ditemukan.";
@@ -195,10 +139,6 @@ const ModalEditCompletion = ({ show, onClose, completionId, onSuccess }) => {
       formData.append("ba_date", form.ba_date);
 
       formData.append("notes", form.notes.trim());
-
-      form.documents.forEach((document) => {
-        formData.append("document", document);
-      });
 
       const response = await Api.put(
         `/work-item/completion/${completionId}`,
@@ -240,6 +180,8 @@ const ModalEditCompletion = ({ show, onClose, completionId, onSuccess }) => {
   };
 
   if (!show) return null;
+
+  const isClosed = form.current_stage === "CLOSED";
 
   return (
     <>
@@ -309,6 +251,13 @@ const ModalEditCompletion = ({ show, onClose, completionId, onSuccess }) => {
                     </div>
                   )}
 
+                  {isClosed && (
+                    <div className="rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-900/50 dark:bg-yellow-900/20 dark:text-yellow-200">
+                      Pekerjaan sudah closed. Data BA terkunci, tetapi lampiran
+                      masih bisa ditambah atau diganti.
+                    </div>
+                  )}
+
                   {/* ==================================================
                       WORK ITEM
                   ================================================== */}
@@ -348,7 +297,7 @@ const ModalEditCompletion = ({ show, onClose, completionId, onSuccess }) => {
                       value={form.ba_number}
                       onChange={handleChange}
                       placeholder="Contoh: BA-2026-001"
-                      disabled={saving}
+                      disabled={saving || isClosed}
                       className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none transition focus:border-custom-merah-terang focus:ring-1 focus:ring-custom-merah-terang disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                     />
                   </div>
@@ -367,7 +316,7 @@ const ModalEditCompletion = ({ show, onClose, completionId, onSuccess }) => {
                       name="ba_date"
                       value={form.ba_date}
                       onChange={handleChange}
-                      disabled={saving}
+                      disabled={saving || isClosed}
                       className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none transition focus:border-custom-merah-terang focus:ring-1 focus:ring-custom-merah-terang disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                     />
                   </div>
@@ -381,100 +330,17 @@ const ModalEditCompletion = ({ show, onClose, completionId, onSuccess }) => {
                       Dokumen BA
                     </label>
 
-                    {/* Existing documents */}
-
-                    {form.attachments.map((attachment) => (
-                      <div
-                        key={attachment.id_attachment}
-                        className="mb-3 flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-3 py-3 dark:border-gray-700 dark:bg-gray-800"
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <MdDescription
-                            size={20}
-                            className="shrink-0 text-custom-merah-terang"
-                          />
-
-                          <p className="truncate text-xs font-semibold text-gray-700 dark:text-gray-200">
-                            {attachment.file_name}
-                          </p>
-                        </div>
-
-                        <div className="ml-3 flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setPreviewAttachment(attachment)}
-                            disabled={saving}
-                            className="rounded-lg bg-custom-merah-terang px-3 py-2 text-[9px] font-black uppercase tracking-wider text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            Preview
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteAttachment(attachment)}
-                            disabled={saving}
-                            className="rounded-lg px-3 py-2 text-[9px] font-black uppercase tracking-wider text-red-500 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-red-500/10"
-                          >
-                            Hapus
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-
-                    {/* New documents */}
-
-                    {form.documents.map((document, index) => (
-                      <div
-                        key={`${document.name}-${index}`}
-                        className="mb-3 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-3 py-3 dark:border-blue-500/20 dark:bg-blue-500/10"
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <MdDescription
-                            size={20}
-                            className="shrink-0 text-blue-600 dark:text-blue-400"
-                          />
-
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-blue-700 dark:text-blue-300">
-                              {document.name}
-                            </p>
-
-                            <p className="mt-0.5 text-[10px] text-blue-500 dark:text-blue-400">
-                              {(document.size / 1024 / 1024).toFixed(2)} MB
-                            </p>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveDocument(index)}
-                          disabled={saving}
-                          className="ml-3 shrink-0 rounded-lg px-3 py-2 text-[9px] font-black uppercase tracking-wider text-red-500 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-red-500/10"
-                        >
-                          Hapus
-                        </button>
-                      </div>
-                    ))}
-
-                    <label className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-50 text-[9px] font-black uppercase tracking-wider text-gray-400 transition hover:border-custom-merah-terang hover:text-custom-merah-terang dark:border-gray-600 dark:bg-gray-800 dark:hover:border-custom-merah-terang">
-                      <MdAttachFile size={17} />
-
-                      <span>Tambah Dokumen BA</span>
-
-                      <input
-                        type="file"
-                        multiple
-                        accept=".pdf,.jpg,.jpeg,.png,.webp"
-                        onChange={handleDocumentChange}
-                        disabled={saving}
-                        className="hidden"
-                      />
-                    </label>
-
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      Dokumen baru ditambahkan saat disimpan. Format: PDF, JPG,
-                      JPEG, PNG, WEBP.
-                    </p>
+                    <AttachmentManager
+                      url={`/work-item/completion/${completionId}`}
+                      attachments={form.attachments}
+                      closed={form.current_stage === "CLOSED"}
+                      accept=".pdf,.jpg,.jpeg,.png,.webp"
+                      onChange={(attachments) => {
+                        setForm((prev) => ({ ...prev, attachments }));
+                        onSuccess?.();
+                      }}
+                      onPreview={setPreviewAttachment}
+                    />
                   </div>
 
                   {/* ==================================================
@@ -492,7 +358,7 @@ const ModalEditCompletion = ({ show, onClose, completionId, onSuccess }) => {
                       onChange={handleChange}
                       rows={4}
                       placeholder="Masukkan catatan BA"
-                      disabled={saving}
+                      disabled={saving || isClosed}
                       className="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-custom-merah-terang focus:ring-1 focus:ring-custom-merah-terang disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                     />
                   </div>
@@ -516,7 +382,7 @@ const ModalEditCompletion = ({ show, onClose, completionId, onSuccess }) => {
 
               <button
                 type="submit"
-                disabled={loading || saving}
+                disabled={loading || saving || isClosed}
                 className="flex items-center gap-2 rounded-lg bg-custom-merah-terang px-5 py-2.5 text-sm font-medium text-white transition hover:bg-custom-merah disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <MdSave size={18} />

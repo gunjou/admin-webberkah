@@ -12,6 +12,7 @@ import {
 } from "react-icons/md";
 import Api from "../../../utils/Api";
 import SwalHelper from "../../../utils/Swal";
+import AttachmentManager from "../AttachmentManager";
 import DocumentPreviewModal from "../DocumentPreviewModal";
 
 const WORK_TYPE_LABELS = {
@@ -171,7 +172,7 @@ const SectionTitle = ({ icon: Icon, title }) => (
   </div>
 );
 
-const ModalDetailInvoice = ({ show, onClose, invoiceId }) => {
+const ModalDetailInvoice = ({ show, onClose, invoiceId, onSuccess }) => {
   const [invoice, setInvoice] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -220,20 +221,7 @@ const ModalDetailInvoice = ({ show, onClose, invoiceId }) => {
     100,
   );
 
-  const handleDocumentInvoicePreview = (item) => {
-    if (!item.invoice_document_url) {
-      SwalHelper.warning("Dokumen invoice belum tersedia.");
-      return;
-    }
-
-    setSelectedDocumentUrl(item.invoice_document_url);
-    setSelectedDocumentTitle(
-      `${item.invoice_number || "Invoice"} - Dokumen Invoice`,
-    );
-    setShowDocumentPreview(true);
-  };
-
-  const handleDocumentBAPreview = (attachment) => {
+  const handleDocumentPreview = (attachment) => {
     setSelectedDocumentUrl(attachment.file_url);
     setSelectedDocumentTitle(attachment.file_name);
     setShowDocumentPreview(true);
@@ -461,20 +449,17 @@ const ModalDetailInvoice = ({ show, onClose, invoiceId }) => {
                         Dokumen Invoice
                       </p>
 
-                      {invoice.invoice_document_url ? (
-                        <button
-                          type="button"
-                          onClick={() => handleDocumentInvoicePreview(invoice)}
-                          className="inline-flex items-center gap-2 rounded-lg bg-custom-merah-terang px-3 py-2 text-xs font-bold text-white transition hover:bg-custom-merah"
-                        >
-                          <MdDescription size={16} />
-                          Preview Dokumen
-                        </button>
-                      ) : (
-                        <span className="text-xs font-medium text-gray-400">
-                          Dokumen invoice tidak tersedia.
-                        </span>
-                      )}
+                      <AttachmentManager
+                        url={`/work-item/invoice/${invoiceId}`}
+                        attachments={invoice.attachments}
+                        closed={invoice.current_stage === "CLOSED"}
+                        accept=".pdf,.doc,.docx,.xls,.xlsx"
+                        onChange={(attachments) => {
+                          setInvoice((prev) => ({ ...prev, attachments }));
+                          onSuccess?.();
+                        }}
+                        onPreview={handleDocumentPreview}
+                      />
                     </div>
 
                     {invoice.invoice_notes && (
@@ -727,7 +712,7 @@ const ModalDetailInvoice = ({ show, onClose, invoiceId }) => {
                             <button
                               key={attachment.id_attachment}
                               type="button"
-                              onClick={() => handleDocumentBAPreview(attachment)}
+                              onClick={() => handleDocumentPreview(attachment)}
                               className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-2 text-xs font-bold text-gray-700 transition hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
                             >
                               <MdDescription size={16} />

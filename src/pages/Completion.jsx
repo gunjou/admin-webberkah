@@ -836,6 +836,7 @@ const Completion = () => {
             setShowDetail(false);
             setSelectedCompletionId(null);
           }}
+          onSuccess={fetchCompletions}
         />
       )}
 

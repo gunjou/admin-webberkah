@@ -362,15 +362,14 @@ const Invoice = () => {
   };
 
   const handleDocumentPreview = (item) => {
-    if (!item.document_url) {
-      SwalHelper.warning("Dokumen invoice belum tersedia.");
+    // Lebih dari satu lampiran dipilih dari daftar di modal detail
+    if (item.attachments.length > 1) {
+      handleDetail(item);
       return;
     }
 
-    setSelectedDocumentUrl(item.document_url);
-    setSelectedDocumentTitle(
-      `${item.invoice_number || "Invoice"} - Dokumen Invoice`,
-    );
+    setSelectedDocumentUrl(item.attachments[0].file_url);
+    setSelectedDocumentTitle(item.attachments[0].file_name);
     setShowDocumentPreview(true);
   };
 
@@ -833,7 +832,7 @@ const Invoice = () => {
 
                       {/* Document */}
                       <td className="min-w-[120px] px-4 py-3 text-center align-middle">
-                        {item.document_url ? (
+                        {item.attachments?.length > 0 ? (
                           <button
                             type="button"
                             onClick={() => handleDocumentPreview(item)}
@@ -841,7 +840,9 @@ const Invoice = () => {
                             title="Lihat Document"
                           >
                             <MdVisibility size={14} />
-                            Preview
+                            {item.attachments.length > 1
+                              ? `${item.attachments.length} Lampiran`
+                              : "Preview"}
                           </button>
                         ) : (
                           <span className="inline-flex items-center rounded-xl bg-gray-100 px-3 py-2 text-[9px] font-black uppercase tracking-widest text-gray-400 dark:bg-white/5 dark:text-gray-500">
@@ -1106,6 +1107,7 @@ const Invoice = () => {
             setShowDetail(false);
             setSelectedInvoiceId(null);
           }}
+          onSuccess={fetchInvoices}
         />
       )}
 
